@@ -1,0 +1,33 @@
+Python Programming Language
+
+Python is a high-level, general-purpose programming language. Its design philosophy emphasizes code readability, and its syntax allows programmers to express concepts in fewer lines of code than would be possible in languages such as C++ or Java. Python was created by Guido van Rossum and first released in 1991. It supports multiple programming paradigms, including structured, object-oriented, and functional programming.
+
+Python consistently ranks among the top programming languages in various indices, including the TIOBE index. As of 2024, Python is the most popular programming language worldwide, widely used in data science, machine learning, web development, automation, and scientific computing.
+
+Key Features of Python
+
+Python uses dynamic typing and garbage collection. Its core philosophy is summarized in the document "The Zen of Python" (PEP 20), which includes aphorisms such as "Beautiful is better than ugly" and "Readability counts." Python's standard library is large and comprehensive, earning the language the description "batteries included."
+
+Python 3.0, released in December 2008, was a major revision of the language that is not completely backward-compatible with Python 2. Python 2 reached end-of-life on January 1, 2020, and is no longer supported. All modern development uses Python 3.
+
+Data Types and Structures
+
+Python has several built-in data types: integers, floating-point numbers, complex numbers, strings, bytes, bytearrays, lists, tuples, ranges, sets, frozensets, and dictionaries. Lists are mutable ordered sequences. Tuples are immutable ordered sequences. Sets are unordered collections with no duplicate elements. Dictionaries are mutable mappings of key-value pairs.
+
+Python supports list comprehensions, dictionary comprehensions, and generator expressions, which are concise ways to create collections. For example, [x**2 for x in range(10)] creates a list of squares from 0 to 81.
+
+Object-Oriented Programming in Python
+
+Python supports classes and objects. A class is defined with the class keyword. Methods are functions defined inside a class. The first argument of every instance method is self, which refers to the object itself. Python supports inheritance, including multiple inheritance. Special methods (also called dunder methods, short for double underscore) like __init__, __str__, and __repr__ allow classes to define behavior for built-in operations.
+
+Standard Library and Package Management
+
+The Python Package Index (PyPI) hosts over 400,000 packages. The pip tool is used to install packages from PyPI. Virtual environments, created with venv or tools like conda, isolate project dependencies. Popular packages include NumPy and Pandas for data analysis, Flask and Django for web development, TensorFlow and PyTorch for machine learning, and Requests for HTTP.
+
+Python Version History
+
+Python 1.0 was released in January 1994. Python 2.0 was released in October 2000, introducing list comprehensions and a garbage collection system. Python 3.0 was released in December 2008. Python 3.11, released in October 2022, introduced significant performance improvements. Python 3.12 was released in October 2023 with further improvements.
+
+Concurrency in Python
+
+Python has the Global Interpreter Lock (GIL), a mutex that protects access to Python objects, preventing multiple native threads from executing Python bytecodes at once. For CPU-bound tasks, multiprocessing is preferred over multithreading. For I/O-bound tasks, asyncio and the async/await syntax, introduced in Python 3.5, enable efficient asynchronous programming. The GIL is being removed experimentally in Python 3.13 (PEP 703).

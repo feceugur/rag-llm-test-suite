@@ -1,0 +1,122 @@
+[
+  {
+    "id": "GD-001",
+    "question": "Who created Python and in what year was it first released?",
+    "expected_answer": "Python was created by Guido van Rossum and first released in 1991.",
+    "source_topic": "python_programming",
+    "source_file": "python_programming.txt",
+    "key_facts": ["Guido van Rossum", "1991"]
+  },
+  {
+    "id": "GD-002",
+    "question": "What is the Global Interpreter Lock in Python?",
+    "expected_answer": "The GIL is a mutex that protects access to Python objects, preventing multiple native threads from executing Python bytecodes simultaneously.",
+    "source_topic": "python_programming",
+    "source_file": "python_programming.txt",
+    "key_facts": ["mutex", "threads", "bytecodes"]
+  },
+  {
+    "id": "GD-003",
+    "question": "When did Python 2 reach end-of-life?",
+    "expected_answer": "Python 2 reached end-of-life on January 1, 2020.",
+    "source_topic": "python_programming",
+    "source_file": "python_programming.txt",
+    "key_facts": ["2020"]
+  },
+  {
+    "id": "GD-004",
+    "question": "What is Docker and when was it first released?",
+    "expected_answer": "Docker is a platform that delivers software in containers using OS-level virtualization. It was first released in March 2013.",
+    "source_topic": "docker",
+    "source_file": "docker.txt",
+    "key_facts": ["container", "2013"]
+  },
+  {
+    "id": "GD-005",
+    "question": "What is the difference between a Docker image and a Docker container?",
+    "expected_answer": "A Docker image is a read-only template containing instructions for creating a container. A Docker container is a runnable instance of an image.",
+    "source_topic": "docker",
+    "source_file": "docker.txt",
+    "key_facts": ["read-only template", "runnable instance"]
+  },
+  {
+    "id": "GD-006",
+    "question": "What tool is used to install Python packages from PyPI?",
+    "expected_answer": "The pip tool is used to install packages from PyPI.",
+    "source_topic": "python_programming",
+    "source_file": "python_programming.txt",
+    "key_facts": ["pip"]
+  },
+  {
+    "id": "GD-007",
+    "question": "What is Test-Driven Development and who popularized it?",
+    "expected_answer": "TDD is a methodology where tests are written before the code. It was popularized by Kent Beck in his book 'Test Driven Development: By Example' in 2002.",
+    "source_topic": "software_testing",
+    "source_file": "software_testing.txt",
+    "key_facts": ["Kent Beck", "2002", "tests before code"]
+  },
+  {
+    "id": "GD-008",
+    "question": "What are the three layers of the test pyramid?",
+    "expected_answer": "The test pyramid has unit tests at the base, integration tests in the middle, and end-to-end tests at the top.",
+    "source_topic": "software_testing",
+    "source_file": "software_testing.txt",
+    "key_facts": ["unit tests", "integration tests", "end-to-end"]
+  },
+  {
+    "id": "GD-009",
+    "question": "What is the Transformer architecture and when was it introduced?",
+    "expected_answer": "The Transformer architecture was introduced in the 2017 paper 'Attention Is All You Need'. It uses self-attention mechanisms and processes all positions in parallel.",
+    "source_topic": "neural_networks",
+    "source_file": "neural_networks.txt",
+    "key_facts": ["2017", "Attention Is All You Need", "self-attention"]
+  },
+  {
+    "id": "GD-010",
+    "question": "What is backpropagation in neural networks?",
+    "expected_answer": "Backpropagation is an algorithm that efficiently computes gradients for training multi-layer networks. It was popularized in 1986 by Hinton, Rumelhart, and Williams.",
+    "source_topic": "neural_networks",
+    "source_file": "neural_networks.txt",
+    "key_facts": ["gradients", "1986"]
+  },
+  {
+    "id": "GD-011",
+    "question": "What Docker command is used to start all services defined in a docker-compose.yml?",
+    "expected_answer": "The command 'docker compose up' starts all services defined in docker-compose.yml.",
+    "source_topic": "docker",
+    "source_file": "docker.txt",
+    "key_facts": ["docker compose up"]
+  },
+  {
+    "id": "GD-012",
+    "question": "What is code coverage and what is a commonly recommended coverage target?",
+    "expected_answer": "Code coverage measures the percentage of source code executed during testing. A coverage target of 80% is commonly recommended.",
+    "source_topic": "software_testing",
+    "source_file": "software_testing.txt",
+    "key_facts": ["80%", "percentage"]
+  },
+  {
+    "id": "GD-013",
+    "question": "What are LSTM networks and what problem do they solve?",
+    "expected_answer": "Long Short-Term Memory networks solve the vanishing gradient problem in basic RNNs by using gates to control information flow. They were introduced in 1997.",
+    "source_topic": "neural_networks",
+    "source_file": "neural_networks.txt",
+    "key_facts": ["vanishing gradient", "1997", "gates"]
+  },
+  {
+    "id": "GD-014",
+    "question": "What Python version introduced async/await syntax?",
+    "expected_answer": "The async/await syntax was introduced in Python 3.5.",
+    "source_topic": "python_programming",
+    "source_file": "python_programming.txt",
+    "key_facts": ["3.5", "async", "await"]
+  },
+  {
+    "id": "GD-015",
+    "question": "What does the ReLU activation function stand for?",
+    "expected_answer": "ReLU stands for Rectified Linear Unit. It is a common activation function in neural networks.",
+    "source_topic": "neural_networks",
+    "source_file": "neural_networks.txt",
+    "key_facts": ["Rectified Linear Unit"]
+  }
+]

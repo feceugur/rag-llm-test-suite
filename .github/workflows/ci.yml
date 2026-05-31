@@ -1,0 +1,309 @@
+name: CI — RAG & LLM Test Suite
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHON_VERSION: "3.11"
+  EMBEDDING_MODEL: "sentence-transformers/all-MiniLM-L6-v2"
+  HF_HOME: "${{ github.workspace }}/.cache/huggingface"
+  OLLAMA_MODEL: "llama3"
+
+# Cancel in-flight runs for the same PR
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# ────────────────────────────────────────────────────────────────────────────
+jobs:
+
+  # ── Job 1: Lint ─────────────────────────────────────────────────────────────
+  lint:
+    name: Lint (ruff + mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt') }}
+          restore-keys: pip-${{ runner.os }}-${{ env.PYTHON_VERSION }}-
+
+      - name: Install lint tools
+        run: pip install ruff mypy types-requests
+
+      - name: ruff check
+        run: ruff check . --select=E,W,F,I --ignore=E501
+
+      - name: mypy type check
+        run: mypy rag_app/ evaluation/ --ignore-missing-imports --strict-optional
+
+  # ── Job 2: Unit tests (no LLM) ───────────────────────────────────────────────
+  unit-tests:
+    name: Unit Tests (mock pipeline)
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt') }}
+          restore-keys: pip-${{ runner.os }}-${{ env.PYTHON_VERSION }}-
+
+      - name: Cache HuggingFace model weights
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HF_HOME }}
+          key: hf-${{ env.EMBEDDING_MODEL }}-v1
+          restore-keys: hf-
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests (retrieval + performance, no Ollama)
+        env:
+          RAG_INTEGRATION: "0"
+        run: |
+          pytest tests/retrieval/ tests/performance/ \
+            --alluredir=reports/allure-results \
+            --timeout=60 \
+            -v
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-unit-results
+          path: reports/allure-results
+
+  # ── Job 3: Integration tests (with Ollama) ───────────────────────────────────
+  integration-tests:
+    name: Integration Tests (Ollama + FAISS)
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    services:
+      ollama:
+        image: ollama/ollama:latest
+        ports:
+          - 11434:11434
+        options: >-
+          --health-cmd "curl -sf http://localhost:11434/api/tags"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt') }}
+          restore-keys: pip-${{ runner.os }}-${{ env.PYTHON_VERSION }}-
+
+      - name: Cache HuggingFace model weights
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HF_HOME }}
+          key: hf-${{ env.EMBEDDING_MODEL }}-v1
+          restore-keys: hf-
+
+      - name: Cache FAISS index
+        uses: actions/cache@v4
+        with:
+          path: rag_app/faiss_index
+          key: faiss-${{ hashFiles('rag_app/data/**') }}-v1
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Pull Ollama model
+        run: |
+          curl -sf http://localhost:11434/api/pull \
+            -d '{"name": "llama3"}' \
+            -H 'Content-Type: application/json'
+
+      - name: Build FAISS vectorstore
+        run: python -m rag_app.vectorstore
+
+      - name: Run full integration test suite
+        env:
+          RAG_INTEGRATION: "1"
+          OLLAMA_BASE_URL: "http://localhost:11434"
+        run: |
+          pytest tests/ \
+            --alluredir=reports/allure-results \
+            --timeout=120 \
+            -v \
+            -m "not slow"
+
+      - name: Upload Allure integration results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-integration-results
+          path: reports/allure-results
+
+  # ── Job 4: Regression gate ───────────────────────────────────────────────────
+  regression-gate:
+    name: Regression Gate (golden dataset ≥ 80%)
+    runs-on: ubuntu-latest
+    needs: integration-tests
+    permissions:
+      pull-requests: write
+
+    services:
+      ollama:
+        image: ollama/ollama:latest
+        ports:
+          - 11434:11434
+        options: >-
+          --health-cmd "curl -sf http://localhost:11434/api/tags"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Cache HuggingFace weights
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HF_HOME }}
+          key: hf-${{ env.EMBEDDING_MODEL }}-v1
+
+      - name: Cache FAISS index
+        uses: actions/cache@v4
+        with:
+          path: rag_app/faiss_index
+          key: faiss-${{ hashFiles('rag_app/data/**') }}-v1
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Pull Ollama model
+        run: |
+          curl -sf http://localhost:11434/api/pull \
+            -d '{"name": "llama3"}' \
+            -H 'Content-Type: application/json'
+
+      - name: Build FAISS vectorstore
+        run: python -m rag_app.vectorstore
+
+      - name: Run regression gate
+        id: regression
+        env:
+          RAG_INTEGRATION: "1"
+          OLLAMA_BASE_URL: "http://localhost:11434"
+        run: |
+          pytest tests/regression/test_regression_golden.py \
+            --alluredir=reports/allure-results \
+            --timeout=300 \
+            -v \
+            --tb=short \
+            2>&1 | tee regression_output.txt
+          echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Post regression results as PR comment
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let body = '## 🧪 Regression Gate Results\n\n';
+            try {
+              const output = fs.readFileSync('regression_output.txt', 'utf8');
+              const lines = output.split('\n').filter(l =>
+                l.includes('PASSED') || l.includes('FAILED') ||
+                l.includes('pass_rate') || l.includes('Gate') ||
+                l.includes('GD-') || l.includes('ERROR')
+              ).slice(0, 50);
+              body += '```\n' + lines.join('\n') + '\n```\n';
+            } catch(e) {
+              body += '_Could not read regression output._\n';
+            }
+            body += '\n> Threshold: **80%** pass rate required to merge.';
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body
+            });
+
+      - name: Upload regression report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-report
+          path: |
+            regression_output.txt
+            reports/allure-results
+
+  # ── Job 5: Allure HTML report ────────────────────────────────────────────────
+  report:
+    name: Generate Allure HTML Report
+    runs-on: ubuntu-latest
+    needs: [unit-tests, regression-gate]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download unit test results
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-unit-results
+          path: reports/allure-results
+        continue-on-error: true
+
+      - name: Download regression results
+        uses: actions/download-artifact@v4
+        with:
+          name: regression-report
+          path: reports/allure-results
+        continue-on-error: true
+
+      - name: Generate Allure report
+        uses: simple-elf/allure-report-action@master
+        if: always()
+        with:
+          allure_results: reports/allure-results
+          allure_report: reports/allure-html
+          allure_history: reports/allure-history
+
+      - name: Upload Allure HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-html-report
+          path: reports/allure-html
+          retention-days: 30

@@ -1,0 +1,39 @@
+Software Testing
+
+Software testing is the act of examining the artifacts and the behavior of the software under test by validation and verification. Software testing can also provide an objective, independent view of the software to allow the business to appreciate and understand the risks of software implementation. Test techniques include, but are not limited to, analyzing product requirements, design and code, executing code, reviewing code, analyzing code coverage, checking static analysis, and identifying defects.
+
+Software testing can be categorized into functional testing, which verifies that the software does what it should, and non-functional testing, which checks how the software performs. Quality assurance (QA) encompasses the entire software development lifecycle to ensure quality is built in, whereas software testing specifically refers to activities that evaluate a software artifact.
+
+Types of Software Testing
+
+Unit testing verifies individual components or functions in isolation. A unit test exercises a single function, method, or class. Unit tests are fast, deterministic, and form the base of the test pyramid. Popular unit testing frameworks include JUnit for Java, pytest for Python, Jest for JavaScript, and NUnit for C#.
+
+Integration testing verifies that different modules or services work correctly together. These tests check the interactions between components, such as a service and a database or two microservices communicating over an API.
+
+End-to-end testing (E2E) simulates real user scenarios from start to finish. Tools like Selenium, Playwright, and Cypress automate browser interactions for web application testing. E2E tests are the most expensive to write and maintain but provide the highest confidence.
+
+Test-Driven Development (TDD)
+
+Test-driven development is a software development methodology in which tests are written before the code that makes them pass. The TDD cycle consists of three steps: Red (write a failing test), Green (write minimal code to pass the test), and Refactor (clean up the code while keeping tests passing). TDD was popularized by Kent Beck in his book "Test Driven Development: By Example" published in 2002.
+
+Behavior-Driven Development (BDD) extends TDD by using natural language specifications. Gherkin syntax, used by Cucumber and Behave, describes behavior in Given/When/Then format. For example: "Given a user is logged in, When they click checkout, Then an order confirmation is displayed."
+
+The Test Pyramid
+
+The test pyramid, introduced by Mike Cohn, describes the optimal distribution of tests: many unit tests at the base (fast, cheap), fewer integration tests in the middle, and even fewer end-to-end tests at the top (slow, expensive). The pyramid guides teams toward a sustainable testing strategy. An inverted pyramid (too many E2E tests) leads to slow, brittle test suites.
+
+Code Coverage
+
+Code coverage measures the percentage of source code executed during testing. Common coverage metrics include line coverage (which lines were executed), branch coverage (which conditional branches were taken), function coverage (which functions were called), and statement coverage. Tools like Coverage.py for Python and Istanbul for JavaScript measure coverage. A coverage target of 80% is commonly recommended, though 100% coverage does not guarantee absence of bugs.
+
+Mocking and Test Doubles
+
+Test doubles are objects that stand in for real dependencies during testing. Types include: stubs (return predefined responses), mocks (verify interactions), fakes (working implementations), and spies (record interactions). In Python, the unittest.mock library provides Mock and MagicMock classes. Excessive mocking can lead to tests that pass even when the production code is broken.
+
+Continuous Testing in CI/CD
+
+Modern software development integrates testing into continuous integration and continuous delivery (CI/CD) pipelines. Tests run automatically on every commit, pull request, and deployment. CI/CD platforms include GitHub Actions, GitLab CI, Jenkins, and CircleCI. The shift-left testing approach moves testing earlier in the development process to detect defects sooner and reduce cost.
+
+Performance Testing
+
+Performance testing evaluates how a system behaves under load. Load testing simulates expected user traffic. Stress testing pushes the system beyond its limits to find breaking points. Soak testing runs the system under sustained load to detect memory leaks. Tools include Apache JMeter, k6, Locust, and Gatling. Key metrics include response time, throughput, error rate, and resource utilization.

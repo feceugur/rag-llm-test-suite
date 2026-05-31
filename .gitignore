@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# HuggingFace / model cache
+.cache/
+*.bin
+*.safetensors
+
+# FAISS index (rebuilt from data/)
+rag_app/faiss_index/
+
+# Query log (runtime artifact)
+rag_app/query_log.jsonl
+
+# Test reports
+reports/
+.allure/
+
+# Environment
+.env
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp

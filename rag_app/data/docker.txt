@@ -1,0 +1,46 @@
+Docker — Containerization Platform
+
+Docker is a set of platform-as-a-service products that use OS-level virtualization to deliver software in packages called containers. Containers are isolated from one another and bundle their own software, libraries, and configuration files; they can communicate with each other through well-defined channels. Docker was first released in March 2013 by Solomon Hykes as an internal project at dotCloud, a platform-as-a-service company.
+
+Docker containers differ from virtual machines in that they share the host operating system's kernel, making them lightweight and fast to start. A virtual machine includes a full operating system copy, whereas a container only includes the application and its dependencies. Docker containers typically start in milliseconds, whereas virtual machines may take minutes.
+
+Core Docker Concepts
+
+A Docker image is a read-only template that contains instructions for creating a container. Images are built from a Dockerfile using the docker build command. Each instruction in a Dockerfile creates a new layer in the image. Layers are cached and reused, making builds efficient.
+
+A Docker container is a runnable instance of an image. Containers are created from images using the docker run command. Containers can be started, stopped, moved, and deleted. Each container is isolated but can share data with other containers or the host through volumes.
+
+Dockerfile Syntax
+
+A Dockerfile is a text file containing commands to assemble an image. Common instructions include FROM (base image), RUN (execute commands), COPY (copy files), ADD (copy and extract archives), EXPOSE (document ports), ENV (set environment variables), CMD (default command), and ENTRYPOINT (configure executable). For example:
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["python", "app.py"]
+
+Docker Compose
+
+Docker Compose is a tool for defining and running multi-container Docker applications. It uses a YAML file (docker-compose.yml) to configure application services, networks, and volumes. The command docker compose up starts all services. Docker Compose is useful for development environments that require multiple services such as a web server, database, and cache.
+
+Docker Hub and Registries
+
+Docker Hub is the default public registry for Docker images, hosting over 8 million images. Organizations can use private registries such as Amazon ECR, Google Container Registry, or self-hosted Harbor. Images are tagged with a name and version, such as python:3.11-slim. The docker pull command downloads an image, and docker push uploads one.
+
+Docker Networking
+
+Docker creates a default bridge network for containers. Containers on the same bridge network can communicate by name. Docker also supports overlay networks for multi-host communication, host networking (sharing the host's network namespace), and macvlan networks. Port mapping with the -p flag exposes container ports to the host, for example -p 8080:80 maps host port 8080 to container port 80.
+
+Docker Volumes and Storage
+
+Volumes are the preferred way to persist data in Docker. They are managed by Docker and stored in a part of the host filesystem (/var/lib/docker/volumes on Linux). Bind mounts map a host directory directly into a container. tmpfs mounts store data in memory. The docker volume create, ls, inspect, and rm commands manage volumes.
+
+Container Orchestration
+
+For production deployments, Docker containers are managed by orchestration platforms. Docker Swarm is Docker's native clustering tool, allowing multiple Docker hosts to form a cluster. Kubernetes has become the dominant container orchestration platform, managing deployment, scaling, and operations of containers across clusters. Docker Desktop for Mac and Windows includes a local Kubernetes cluster.
+
+Security in Docker
+
+Docker containers run as root by default, which poses security risks. Best practices include running containers as non-root users, using read-only filesystems, limiting capabilities, scanning images for vulnerabilities with tools like Trivy or Snyk, and signing images with Docker Content Trust.

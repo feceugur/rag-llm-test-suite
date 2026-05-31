@@ -1,0 +1,37 @@
+Neural Networks and Deep Learning
+
+A neural network is a machine learning model loosely inspired by the structure of the human brain. It consists of layers of interconnected nodes (neurons) that process information. Neural networks learn to perform tasks by processing training examples and adjusting the strength of connections (weights) between neurons. Modern deep learning networks, with many layers, have achieved remarkable results in image recognition, natural language processing, speech recognition, and game playing.
+
+The concept of artificial neurons was introduced by Warren McCulloch and Walter Pitts in 1943. Frank Rosenblatt developed the perceptron in 1958. The backpropagation algorithm, which efficiently trains multi-layer networks, was popularized by Geoffrey Hinton, David Rumelhart, and Ronald Williams in their 1986 paper. The deep learning revolution began around 2012 when AlexNet, trained on GPUs, dramatically outperformed other methods on the ImageNet competition.
+
+Architecture of Neural Networks
+
+A feedforward neural network consists of an input layer, one or more hidden layers, and an output layer. Each neuron in a layer receives inputs, applies a weighted sum, adds a bias term, and passes the result through an activation function. Common activation functions include ReLU (Rectified Linear Unit), sigmoid, tanh, and softmax (for output layers in classification).
+
+The number of neurons in a layer, the number of layers, and the activation functions are hyperparameters chosen by the designer. Deeper networks (more layers) can learn more complex representations but are harder to train and more prone to overfitting.
+
+Convolutional Neural Networks (CNNs)
+
+Convolutional Neural Networks are specialized for processing grid-like data such as images. They use convolutional layers that apply learned filters to detect local patterns like edges, textures, and shapes. Pooling layers reduce spatial dimensions. CNNs are translation-invariant, meaning they can recognize a pattern regardless of its position in the image. LeNet-5, AlexNet, VGGNet, ResNet, and EfficientNet are landmark CNN architectures.
+
+Recurrent Neural Networks (RNNs)
+
+Recurrent Neural Networks are designed for sequential data. Each neuron receives input from both the current timestep and the previous hidden state, giving the network a form of memory. Long Short-Term Memory (LSTM) networks, introduced by Hochreiter and Schmidhuber in 1997, solve the vanishing gradient problem in basic RNNs by using gates to control information flow. Gated Recurrent Units (GRUs) are a simpler variant of LSTMs.
+
+Transformers and Attention Mechanisms
+
+The Transformer architecture, introduced in the 2017 paper "Attention Is All You Need" by Vaswani et al., revolutionized natural language processing. Transformers use self-attention mechanisms to weigh the importance of different parts of the input sequence. Unlike RNNs, transformers process all positions in parallel, making them efficient on modern hardware. BERT (2018) and GPT (2018) are landmark transformer models from Google and OpenAI respectively.
+
+Training Neural Networks
+
+Training involves: forward pass (compute predictions), loss computation (measure error with loss function), backward pass (compute gradients via backpropagation), and parameter update (gradient descent). Common optimizers include Stochastic Gradient Descent (SGD), Adam, AdaGrad, and RMSProp. The learning rate controls how large the parameter updates are. Batch size, epochs, and regularization techniques like dropout and L2 weight decay are important hyperparameters.
+
+Overfitting occurs when a model performs well on training data but poorly on unseen data. Techniques to prevent overfitting include dropout (randomly disabling neurons during training), data augmentation, early stopping, and regularization. Batch normalization, introduced in 2015, stabilizes training and acts as a mild regularizer.
+
+Frameworks and Tools
+
+Popular deep learning frameworks include TensorFlow (Google, released 2015), PyTorch (Meta, released 2016), Keras (high-level API for TensorFlow), and JAX (Google, for high-performance research). PyTorch has become dominant in research due to its dynamic computation graph (eager mode), while TensorFlow is widely used in production. NVIDIA CUDA and cuDNN libraries enable GPU acceleration.
+
+Applications of Neural Networks
+
+Neural networks power many modern applications: image classification and object detection (self-driving cars, medical imaging), natural language processing (chatbots, translation, summarization), speech recognition (virtual assistants), recommendation systems (streaming services, e-commerce), drug discovery, weather forecasting, and game playing (AlphaGo defeated world champion Lee Sedol in 2016 using a combination of neural networks and Monte Carlo tree search).

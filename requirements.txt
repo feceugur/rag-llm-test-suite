@@ -1,0 +1,39 @@
+# ── RAG application ───────────────────────────────────────────────────────────
+langchain>=0.2.0
+langchain-community>=0.2.0
+langchain-core>=0.2.0
+faiss-cpu>=1.8.0
+sentence-transformers>=3.0.0
+
+# ── LLM backend (Ollama) ─────────────────────────────────────────────────────
+ollama>=0.2.0
+
+# ── Embeddings & ML ───────────────────────────────────────────────────────────
+numpy>=1.26.0
+torch>=2.2.0
+transformers>=4.40.0
+huggingface-hub>=0.23.0
+
+# ── Test framework ────────────────────────────────────────────────────────────
+pytest>=8.2.0
+pytest-timeout>=2.3.0
+pytest-xdist>=3.5.0          # parallel test execution
+allure-pytest>=2.13.5        # Allure HTML reports
+
+# ── LLM-specific evaluation ───────────────────────────────────────────────────
+deepeval>=1.4.0
+
+# ── Language detection ────────────────────────────────────────────────────────
+langdetect>=1.0.9
+
+# ── Performance monitoring ───────────────────────────────────────────────────
+psutil>=5.9.0
+
+# ── Code quality ─────────────────────────────────────────────────────────────
+ruff>=0.4.0
+mypy>=1.10.0
+types-requests>=2.31.0
+
+# ── Utilities ────────────────────────────────────────────────────────────────
+python-dotenv>=1.0.0
+tqdm>=4.66.0
