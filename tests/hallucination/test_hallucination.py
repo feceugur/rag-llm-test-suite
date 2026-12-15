@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -17,7 +16,6 @@ try:
 except ImportError:
     DEEPEVAL_AVAILABLE = False
 
-from evaluation.metrics import RAGEvaluator
 
 GOLDEN_PATH = Path(__file__).parents[2] / "evaluation" / "golden_dataset.json"
 DATA_DIR = Path(__file__).parents[2] / "rag_app" / "data"

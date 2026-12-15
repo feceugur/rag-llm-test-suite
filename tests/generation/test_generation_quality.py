@@ -10,7 +10,11 @@ import pytest
 # DeepEval imports — gracefully skipped if deepeval not installed in unit-test mode
 try:
     from deepeval import assert_test
-    from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric, ContextualPrecisionMetric
+    from deepeval.metrics import (
+        AnswerRelevancyMetric,
+        ContextualPrecisionMetric,
+        FaithfulnessMetric,
+    )
     from deepeval.test_case import LLMTestCase
     DEEPEVAL_AVAILABLE = True
 except ImportError:
@@ -22,7 +26,6 @@ try:
 except ImportError:
     LANGDETECT_AVAILABLE = False
 
-from evaluation.metrics import RAGEvaluator
 
 # Markers for tests requiring a live LLM
 requires_llm = pytest.mark.skipif(

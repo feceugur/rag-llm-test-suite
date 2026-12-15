@@ -134,7 +134,7 @@ def test_concurrent_queries(mock_pipeline):
             except Exception as exc:
                 errors.append(f"Query '{question}' failed: {exc}")
 
-    assert not errors, f"Concurrent query failures:\n" + "\n".join(errors)
+    assert not errors, "Concurrent query failures:\n" + "\n".join(errors)
     assert len(results) == len(questions), (
         f"Expected {len(questions)} results, got {len(results)}"
     )
