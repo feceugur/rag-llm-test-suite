@@ -66,6 +66,7 @@ The key design is in `conftest.py`. The fixtures `mock_pipeline`, `mock_retrieve
 - 64 collected, 47 passed, 17 failed in ~65 s.
 - Golden gate: 13.3% (2/15).
 - Integration mode currently fails at import: `langchain.chains` no longer exists in langchain 1.x.
+- Current (2026-12-15, after adding tests/metrics and lint fixes): `python -m pytest tests/` → 74 collected, 54 passed, 17 failed, 3 xfailed.
 
 ## Known issues (v2 backlog — remove a line when fixed)
 
