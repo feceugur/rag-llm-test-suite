@@ -74,6 +74,10 @@ The key design is in `conftest.py`. The fixtures `mock_pipeline`, `mock_retrieve
 - DeepEval metrics default to an OpenAI judge, so 2 tests fail without `OPENAI_API_KEY`.
 - Per-entry golden tests make the 80% gate effectively 100%, and `key_facts` is not used for pass/fail.
 - deepeval 2.9 breaks with sentry-sdk>=3 (pin `sentry-sdk<3`).
+- A correct refusal ("I don't have information") with empty context gets faithfulness 0.0, so it counts as a full hallucination.
+- Thresholds 0.65, 0.45 and 0.4 are not calibrated against the reference answers.
+- `generate_eval_report()` and `compute_context_precision()` are never called (dead code), but the README lists them as features.
+- `evaluation/metrics.py` has no unit tests.
 
 ## Rules
 
