@@ -1,0 +1,84 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repo is
+
+A pytest-based quality test suite for a small RAG system. `rag_app/` is the system under test (FAISS + HuggingFace MiniLM embeddings + LangChain `RetrievalQA` over Ollama `llama3`, built from four `.txt` files in `rag_app/data/`). `evaluation/metrics.py` holds `RAGEvaluator`, embedding-based metrics written from scratch. `tests/` covers retrieval, generation, hallucination, performance and a golden-dataset regression gate.
+
+## Environment
+
+- macOS on Apple silicon. Project venv at `.venv`, created with `/opt/homebrew/bin/python3.11` (arm64).
+- An x86_64 Python forces torch 2.2.2 and skews latency numbers.
+- Conda base must not be active.
+
+## Commands
+
+Always use `python -m pytest` and `python -m pip` (a Homebrew pytest is also on PATH).
+
+```bash
+python -m pip install -r requirements.txt
+
+# Unit mode (default, no Ollama needed): the mock pipeline from conftest.py
+python -m pytest tests/retrieval/ tests/performance/        # what CI's unit job runs
+python -m pytest tests/                                     # all suites also run against the mock
+
+# One test
+python -m pytest tests/retrieval/test_retrieval_accuracy.py::test_retrieval_consistency
+python -m pytest "tests/regression/test_regression_golden.py::test_golden_entry[GD-001]"   # golden tests are named by entry id
+
+# Integration mode: needs `ollama serve`, `ollama pull llama3`, and a built index
+python -m rag_app.vectorstore                     # builds rag_app/faiss_index/
+RAG_INTEGRATION=1 python -m pytest tests/ -m "not slow"     # what CI's integration job runs
+RAG_INTEGRATION=1 python -m pytest tests/regression/        # the regression gate
+
+# Lint (same as CI)
+ruff check . --select=E,W,F,I --ignore=E501
+mypy rag_app/ evaluation/ --ignore-missing-imports --strict-optional
+```
+
+`pytest.ini` sets `--strict-markers`, so a new marker must be registered there (allowed: `integration`, `slow`, `hallucination`, `regression`, `performance`). It also sets `timeout = 120`, which needs `pytest-timeout`. The first run downloads `all-MiniLM-L6-v2` from HuggingFace.
+
+## Architecture: one test suite, two modes
+
+The key design is in `conftest.py`. The fixtures `mock_pipeline`, `mock_retriever` and `mock_pipeline_factory` return a deterministic `_MockPipeline` by default. When `RAG_INTEGRATION=1` they return a real `rag_app.pipeline.RAGPipeline` instead, despite the `mock_` names. The same test files therefore serve as fast unit tests and as live LLM tests.
+
+- **The pipeline contract both sides must satisfy:** `query(q)` returns a dict with keys `answer`, `source_documents` (filenames), `latency_ms` and `retrieved_chunks`, and raises `ValueError` on an empty or whitespace-only question. `retrieve_only(q, k)` returns LangChain-style docs with `page_content` and `metadata["source"]`. `retrieve_with_scores(q, k)` returns `(doc, score)` tuples. If you change `RAGPipeline`'s output, update `_MockPipeline` too, and the other way round.
+- **The mock routes by keyword:** it picks a canned answer and context by matching substrings in the question ("docker", "python"/"gil"/"pip", "neural"/"cnn", "test"/"tdd", and out-of-domain words such as "zorblax" that produce an "I don't have information" answer). A new test question, or a new golden-dataset entry, must hit the right keyword branch or it will fail in unit mode.
+- **`_raw_context` exists only in the mock:** the mock's `query()` also returns this key. The regression gate and some metrics use `result.get("_raw_context", [answer])`. The real pipeline does not return it, so in integration mode faithfulness is measured against the answer itself.
+- **Other fixtures:** `real_pipeline` is integration-only and skips when the FAISS index or `langchain_community` is missing. `evaluator` is a session-scoped `RAGEvaluator`, and the embedding model is a lazy module-level singleton in `metrics.py`.
+- **Optional dependencies:** DeepEval, langdetect and psutil tests are skipped via `skipif` only when the package is not importable. `skipif` does not check credentials: with deepeval installed but no `OPENAI_API_KEY`, the 2 DeepEval tests run and fail (see Known issues), they are not skipped.
+
+## Thresholds and data
+
+- Pass thresholds are hard-coded constants at the top of each test module. For example, `tests/regression/test_regression_golden.py` has `PASS_THRESHOLD=0.80`, `RELEVANCY_MIN=0.65` and `FAITHFULNESS_MIN=0.65`.
+- Pipeline settings are also hard-coded: `OLLAMA_MODEL`/`TOP_K` in `pipeline.py`, and `CHUNK_SIZE=500`/`CHUNK_OVERLAP=50`/the embedding model in `vectorstore.py`. Of the variables in `.env.example`, only `RAG_INTEGRATION` is actually read by the code (in `conftest.py`).
+- `evaluation/golden_dataset.json` entries have the fields `id` (`GD-NNN`), `question`, `expected_answer`, `source_topic`, `source_file` and `key_facts`. The hallucination baseline test reuses this file.
+- `RAGPipeline.query` appends every call to `rag_app/query_log.jsonl`.
+
+## CI
+
+`.github/workflows/ci.yml` runs these jobs in a chain: lint → unit-tests (mock) → integration-tests (Ollama service container, `-m "not slow"`) → regression-gate (posts a PR comment) → Allure report. The FAISS index cache is keyed on a hash of `rag_app/data/**`, so editing the knowledge base triggers a rebuild.
+
+## Baseline (2026-12-15, mock mode)
+
+- Command: `python -m pytest tests/`. Environment: Python 3.11.18 arm64 (`.venv`), `sentry-sdk<3`.
+- 64 collected, 47 passed, 17 failed in ~65 s.
+- Golden gate: 13.3% (2/15).
+- Integration mode currently fails at import: `langchain.chains` no longer exists in langchain 1.x.
+
+## Known issues (v2 backlog — remove a line when fixed)
+
+- `_raw_context` fallback: `result.get("_raw_context", [answer])` makes faithfulness self-referential in integration mode.
+- `test_date_hallucination`: the capture group in the year regex makes `re.findall` return "19".
+- DeepEval metrics default to an OpenAI judge, so 2 tests fail without `OPENAI_API_KEY`.
+- Per-entry golden tests make the 80% gate effectively 100%, and `key_facts` is not used for pass/fail.
+- deepeval 2.9 breaks with sentry-sdk>=3 (pin `sentry-sdk<3`).
+
+## Rules
+
+- Numbers in README/docs come only from real test runs, quoted with command and environment.
+- Never push, open PRs or change repo visibility without explicit approval.
+- Code, comments and commit messages in English.
+- Keep `_MockPipeline` and `RAGPipeline` contracts in sync.
+- One change at a time, then re-run the relevant tests.
