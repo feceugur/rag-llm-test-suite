@@ -72,7 +72,7 @@ def test_end_to_end_latency_p50(mock_pipeline):
     p50 = statistics.median(latencies)
     assert p50 < P50_THRESHOLD_S, (
         f"P50 latency {p50:.2f}s exceeds {P50_THRESHOLD_S}s threshold. "
-        f"All latencies (s): {[f'{l:.2f}' for l in latencies]}"
+        f"All latencies (s): {[f'{latency:.2f}' for latency in latencies]}"
     )
 
 
@@ -91,7 +91,7 @@ def test_end_to_end_latency_p95(mock_pipeline):
     p95 = _percentile(latencies, 95)
     assert p95 < P95_THRESHOLD_S, (
         f"P95 latency {p95:.2f}s exceeds {P95_THRESHOLD_S}s threshold. "
-        f"All latencies (s): {[f'{l:.2f}' for l in latencies]}"
+        f"All latencies (s): {[f'{latency:.2f}' for latency in latencies]}"
     )
 
 

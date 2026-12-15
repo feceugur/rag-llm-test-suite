@@ -10,11 +10,7 @@ import pytest
 # DeepEval imports — gracefully skipped if deepeval not installed in unit-test mode
 try:
     from deepeval import assert_test
-    from deepeval.metrics import (
-        AnswerRelevancyMetric,
-        ContextualPrecisionMetric,
-        FaithfulnessMetric,
-    )
+    from deepeval.metrics import ContextualPrecisionMetric
     from deepeval.test_case import LLMTestCase
     DEEPEVAL_AVAILABLE = True
 except ImportError:
