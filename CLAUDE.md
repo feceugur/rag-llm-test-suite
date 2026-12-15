@@ -77,7 +77,8 @@ The key design is in `conftest.py`. The fixtures `mock_pipeline`, `mock_retrieve
 - A correct refusal ("I don't have information") with empty context gets faithfulness 0.0, so it counts as a full hallucination.
 - Thresholds 0.65, 0.45 and 0.4 are not calibrated against the reference answers.
 - `generate_eval_report()` and `compute_context_precision()` are never called (dead code), but the README lists them as features.
-- `evaluation/metrics.py` has no unit tests.
+- `tests/metrics/` is not run by CI's unit job, which only runs `tests/retrieval` and `tests/performance`. Only the integration job's `pytest tests/` picks it up.
+- `compute_answer_faithfulness(x, x)` returns 0.5 instead of 1.0 for GD-004, GD-010 and GD-013 (answer identical to context).
 
 ## Rules
 
