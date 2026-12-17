@@ -22,6 +22,8 @@ allure-pytest>=2.13.5        # Allure HTML reports
 
 # ── LLM-specific evaluation ───────────────────────────────────────────────────
 deepeval>=1.4.0
+# deepeval 2.9 calls sentry_sdk.init() with an option removed in 3.x, which crashes pytest at startup
+sentry-sdk<3
 
 # ── Language detection ────────────────────────────────────────────────────────
 langdetect>=1.0.9
