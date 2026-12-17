@@ -68,7 +68,7 @@ CI runs on push to main, feat/** and fix/**, and on PRs to main; the v2 branch g
 - Command: `python -m pytest tests/`. Environment: Python 3.11.18 arm64 (`.venv`), `sentry-sdk<3`.
 - 64 collected, 47 passed, 17 failed in ~65 s.
 - Golden gate: 13.3% (2/15).
-- Integration mode currently fails at import: `langchain.chains` no longer exists in langchain 1.x.
+- Integration baseline (2026-12-17): `RAG_INTEGRATION=1 .venv/bin/python -m pytest tests/ -m "not slow"`. Environment: Apple M2, Python 3.11.18 arm64 (`.venv`), Ollama `llama3:latest` (8B Q4_0, `365c0bd3c000`), no `OPENAI_API_KEY`. 74 collected, 66 passed, 5 failed, 3 xfailed in 428 s. Failures: 2 DeepEval (missing OpenAI credentials), golden GD-004 and GD-015 (faithfulness 0.500), GD-009 (relevancy 0.599).
 - Current (2026-12-15, after adding tests/metrics and lint fixes): `python -m pytest tests/` → 74 collected, 54 passed, 17 failed, 3 xfailed.
 
 ## Known issues (v2 backlog — remove a line when fixed)
