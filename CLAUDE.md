@@ -11,6 +11,7 @@ A pytest-based quality test suite for a small RAG system. `rag_app/` is the syst
 - macOS on Apple silicon. Project venv at `.venv`, created with `/opt/homebrew/bin/python3.11` (arm64).
 - An x86_64 Python forces torch 2.2.2 and skews latency numbers.
 - Conda base must not be active.
+- Run Python as .venv/bin/python (or /tmp/venv-ci/bin/python for CI reproduction); do not rely on an activated venv.
 
 ## Commands
 
@@ -20,7 +21,7 @@ Always use `python -m pytest` and `python -m pip` (a Homebrew pytest is also on 
 python -m pip install -r requirements.txt
 
 # Unit mode (default, no Ollama needed): the mock pipeline from conftest.py
-python -m pytest tests/retrieval/ tests/performance/        # what CI's unit job runs
+python -m pytest tests/retrieval/ tests/performance/ tests/metrics/  # what CI's unit job runs
 python -m pytest tests/                                     # all suites also run against the mock
 
 # One test
@@ -60,6 +61,8 @@ The key design is in `conftest.py`. The fixtures `mock_pipeline`, `mock_retrieve
 
 `.github/workflows/ci.yml` runs these jobs in a chain: lint → unit-tests (mock) → integration-tests (Ollama service container, `-m "not slow"`) → regression-gate (posts a PR comment) → Allure report. The FAISS index cache is keyed on a hash of `rag_app/data/**`, so editing the knowledge base triggers a rebuild.
 
+CI on GitHub has never passed: run #1 (2422831) failed at lint; lint now passes locally.
+
 ## Baseline (2026-12-15, mock mode)
 
 - Command: `python -m pytest tests/`. Environment: Python 3.11.18 arm64 (`.venv`), `sentry-sdk<3`.
@@ -74,11 +77,9 @@ The key design is in `conftest.py`. The fixtures `mock_pipeline`, `mock_retrieve
 - `test_date_hallucination`: the capture group in the year regex makes `re.findall` return "19".
 - DeepEval metrics default to an OpenAI judge, so 2 tests fail without `OPENAI_API_KEY`.
 - Per-entry golden tests make the 80% gate effectively 100%, and `key_facts` is not used for pass/fail.
-- deepeval 2.9 breaks with sentry-sdk>=3 (pin `sentry-sdk<3`).
 - A correct refusal ("I don't have information") with empty context gets faithfulness 0.0, so it counts as a full hallucination.
 - Thresholds 0.65, 0.45 and 0.4 are not calibrated against the reference answers.
 - `generate_eval_report()` and `compute_context_precision()` are never called (dead code), but the README lists them as features.
-- `tests/metrics/` is not run by CI's unit job, which only runs `tests/retrieval` and `tests/performance`. Only the integration job's `pytest tests/` picks it up.
 - `compute_answer_faithfulness(x, x)` returns 0.5 instead of 1.0 for GD-004, GD-010 and GD-013 (answer identical to context).
 
 ## Rules
