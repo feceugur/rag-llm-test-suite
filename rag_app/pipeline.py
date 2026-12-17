@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from langchain.chains import RetrievalQA
+from langchain_classic.chains import RetrievalQA
 from langchain_community.llms import Ollama
 from langchain_community.vectorstores import FAISS
 

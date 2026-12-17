@@ -1,5 +1,7 @@
 # ── RAG application ───────────────────────────────────────────────────────────
 langchain>=0.2.0
+# langchain 1.x moved RetrievalQA and text_splitter into langchain-classic
+langchain-classic
 langchain-community>=0.2.0
 langchain-core>=0.2.0
 faiss-cpu>=1.8.0
