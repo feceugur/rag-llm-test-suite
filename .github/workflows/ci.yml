@@ -76,11 +76,11 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run unit tests (retrieval + performance, no Ollama)
+      - name: Run unit tests (retrieval + performance + metrics, no Ollama)
         env:
           RAG_INTEGRATION: "0"
         run: |
-          pytest tests/retrieval/ tests/performance/ \
+          pytest tests/retrieval/ tests/performance/ tests/metrics/ \
             --alluredir=reports/allure-results \
             --timeout=60 \
             -v
