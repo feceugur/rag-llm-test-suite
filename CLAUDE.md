@@ -15,27 +15,27 @@ A pytest-based quality test suite for a small RAG system. `rag_app/` is the syst
 
 ## Commands
 
-Always use `python -m pytest` and `python -m pip` (a Homebrew pytest is also on PATH).
+Always use `.venv/bin/python -m ...` (or `/tmp/venv-ci/bin/python -m ...` for CI reproduction), never bare `python` or `pytest`: the venv may not be activated, and a Homebrew pytest is also on PATH.
 
 ```bash
-python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements.txt
 
 # Unit mode (default, no Ollama needed): the mock pipeline from conftest.py
-python -m pytest tests/retrieval/ tests/performance/ tests/metrics/  # what CI's unit job runs
-python -m pytest tests/                                     # all suites also run against the mock
+.venv/bin/python -m pytest tests/retrieval/ tests/performance/ tests/metrics/  # what CI's unit job runs
+.venv/bin/python -m pytest tests/                                     # all suites also run against the mock
 
 # One test
-python -m pytest tests/retrieval/test_retrieval_accuracy.py::test_retrieval_consistency
-python -m pytest "tests/regression/test_regression_golden.py::test_golden_entry[GD-001]"   # golden tests are named by entry id
+.venv/bin/python -m pytest tests/retrieval/test_retrieval_accuracy.py::test_retrieval_consistency
+.venv/bin/python -m pytest "tests/regression/test_regression_golden.py::test_golden_entry[GD-001]"   # golden tests are named by entry id
 
 # Integration mode: needs `ollama serve`, `ollama pull llama3`, and a built index
-python -m rag_app.vectorstore                     # builds rag_app/faiss_index/
-RAG_INTEGRATION=1 python -m pytest tests/ -m "not slow"     # what CI's integration job runs
-RAG_INTEGRATION=1 python -m pytest tests/regression/        # the regression gate
+.venv/bin/python -m rag_app.vectorstore                     # builds rag_app/faiss_index/
+RAG_INTEGRATION=1 .venv/bin/python -m pytest tests/ -m "not slow"     # what CI's integration job runs
+RAG_INTEGRATION=1 .venv/bin/python -m pytest tests/regression/        # the regression gate
 
 # Lint (same as CI)
-ruff check . --select=E,W,F,I --ignore=E501
-mypy rag_app/ evaluation/ --ignore-missing-imports --strict-optional
+.venv/bin/python -m ruff check . --select=E,W,F,I --ignore=E501
+.venv/bin/python -m mypy rag_app/ evaluation/ --ignore-missing-imports --strict-optional
 ```
 
 `pytest.ini` sets `--strict-markers`, so a new marker must be registered there (allowed: `integration`, `slow`, `hallucination`, `regression`, `performance`). It also sets `timeout = 120`, which needs `pytest-timeout`. The first run downloads `all-MiniLM-L6-v2` from HuggingFace.
@@ -61,7 +61,7 @@ The key design is in `conftest.py`. The fixtures `mock_pipeline`, `mock_retrieve
 
 `.github/workflows/ci.yml` runs these jobs in a chain: lint → unit-tests (mock) → integration-tests (Ollama service container, `-m "not slow"`) → regression-gate (posts a PR comment) → Allure report. The FAISS index cache is keyed on a hash of `rag_app/data/**`, so editing the knowledge base triggers a rebuild.
 
-CI on GitHub has never passed: run #1 (2422831) failed at lint; lint now passes locally.
+CI runs on push to main, feat/** and fix/**, and on PRs to main; the v2 branch gets CI only through a PR to main.
 
 ## Baseline (2026-12-15, mock mode)
 
@@ -73,6 +73,7 @@ CI on GitHub has never passed: run #1 (2422831) failed at lint; lint now passes 
 
 ## Known issues (v2 backlog — remove a line when fixed)
 
+- CI on GitHub has never passed: run #1 (2422831) failed at lint. Lint and the unit job now pass locally (macOS arm64), not yet proven on GitHub.
 - `_raw_context` fallback: `result.get("_raw_context", [answer])` makes faithfulness self-referential in integration mode.
 - `test_date_hallucination`: the capture group in the year regex makes `re.findall` return "19".
 - DeepEval metrics default to an OpenAI judge, so 2 tests fail without `OPENAI_API_KEY`.
