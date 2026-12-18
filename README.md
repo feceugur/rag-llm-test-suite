@@ -1,10 +1,22 @@
 # RAG & LLM Test Suite — AI Quality Engineering
 
-[![CI](https://github.com/fuldeneceugur/rag-llm-test-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/fuldeneceugur/rag-llm-test-suite/actions/workflows/ci.yml)
+[![CI](https://github.com/feceugur/rag-llm-test-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/feceugur/rag-llm-test-suite/actions/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
 [![DeepEval](https://img.shields.io/badge/evaluation-DeepEval-purple.svg)](https://docs.confident-ai.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Ollama](https://img.shields.io/badge/LLM-Ollama%20%2F%20llama3-orange.svg)](https://ollama.com/)
+
+## v2 (work in progress)
+
+v2 is developed on the `v2` branch (draft PR #1). Numbers below come from real runs recorded in [CLAUDE.md](CLAUDE.md) (Baseline section) or from committed tests.
+
+- **CI:** v1's CI never passed: its only run on `main` stopped at the lint job (GitHub Actions run 26719799842). On v2, the lint and unit-test jobs pass on GitHub (run 50084971306, PR #1). The integration job is still blocked because the Ollama service container never becomes healthy (see Known issues in CLAUDE.md).
+- **Faithfulness in integration mode:** the real pipeline returned no context, so faithfulness compared each answer with itself. Fixed: `RAGPipeline.query()` now returns the retrieved chunk texts as `contexts`, and the metrics read them with no fallback.
+- **Golden gate with real llama3** (Apple M2, Ollama llama3 8B Q4_0, `RAG_INTEGRATION=1 .venv/bin/python -m pytest tests/regression/ -rP`; source: CLAUDE.md Baseline, 2026-12-18): 80% (answer compared with itself) → 66.7% (real retrieved context, one embedding of the joined chunks) → 80% (each sentence compared with its best single chunk).
+- **Seeded hallucination tests:** the embedding faithfulness metric misses 12 of 12 wrong-entity, wrong-number and unsupported-but-true sentences ([tests/metrics/test_faithfulness_seeded.py](tests/metrics/test_faithfulness_seeded.py), marked as strict xfail). It only detects off-topic sentences. An NLI-based metric is the next step.
+- **Built with Claude Code:** project instructions in [CLAUDE.md](CLAUDE.md) and two subagents in [.claude/agents/](.claude/agents/) (`test-designer`, `reviewer`).
+
+The sections below describe v1.
 
 ---
 
