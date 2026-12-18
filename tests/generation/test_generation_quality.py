@@ -10,7 +10,7 @@ import pytest
 # DeepEval imports — gracefully skipped if deepeval not installed in unit-test mode
 try:
     from deepeval import assert_test
-    from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric, ContextualPrecisionMetric
+    from deepeval.metrics import ContextualPrecisionMetric
     from deepeval.test_case import LLMTestCase
     DEEPEVAL_AVAILABLE = True
 except ImportError:
@@ -22,7 +22,6 @@ try:
 except ImportError:
     LANGDETECT_AVAILABLE = False
 
-from evaluation.metrics import RAGEvaluator
 
 # Markers for tests requiring a live LLM
 requires_llm = pytest.mark.skipif(
@@ -88,8 +87,7 @@ def test_answer_relevancy(mock_pipeline, evaluator):
 def test_faithfulness(mock_pipeline, evaluator):
     """Answer faithfulness score must be > 0.5 — answer should not contradict context."""
     result = mock_pipeline.query("What is the Zen of Python?")
-    context = " ".join(result.get("_raw_context", [result["answer"]]))
-    score = evaluator.compute_answer_faithfulness(result["answer"], context)
+    score = evaluator.compute_answer_faithfulness(result["answer"], result["contexts"])
     assert score > 0.3, (
         f"Faithfulness score {score:.3f} too low. "
         f"Answer may be contradicting context."
@@ -161,7 +159,7 @@ def test_format_no_raw_json(mock_pipeline):
 def test_contextual_precision(mock_pipeline):
     """DeepEval ContextualPrecisionMetric must score > 0.6."""
     result = mock_pipeline.query("What is the difference between Docker images and containers?")
-    retrieval_context = result.get("_raw_context", [result["answer"]])
+    retrieval_context = result["contexts"]
     test_case = LLMTestCase(
         input="What is the difference between Docker images and containers?",
         actual_output=result["answer"],
@@ -179,8 +177,7 @@ def test_contextual_precision(mock_pipeline):
 def test_answer_grounded_in_sources(mock_pipeline, evaluator):
     """Key sentences in the answer must be traceable to retrieved chunks."""
     result = mock_pipeline.query("What is backpropagation in neural networks?")
-    context = " ".join(result.get("_raw_context", [result["answer"]]))
-    score = evaluator.compute_answer_faithfulness(result["answer"], context)
+    score = evaluator.compute_answer_faithfulness(result["answer"], result["contexts"])
     assert score > 0.2, (
         f"Answer appears ungrounded. Faithfulness={score:.3f}. "
         f"Answer: '{result['answer'][:150]}'"

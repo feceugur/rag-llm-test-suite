@@ -70,50 +70,54 @@ class RAGEvaluator:
         scores = [_cosine_similarity(query_vec, cv) for cv in chunk_vecs]
         return float(np.mean(scores))
 
-    def compute_answer_faithfulness(self, answer: str, context: str) -> float:
-        """Estimate what fraction of answer sentences are entailed by the context.
+    def compute_answer_faithfulness(self, answer: str, contexts: list[str]) -> float:
+        """Estimate what fraction of answer sentences are supported by a retrieved chunk.
 
-        For each answer sentence, we compute its cosine similarity to the context.
-        A sentence with similarity >= 0.45 is considered 'supported'.
+        For each answer sentence, we compute its cosine similarity to every single
+        chunk and keep the highest one. A sentence whose best chunk reaches 0.45 is
+        considered 'supported'.
 
         Args:
             answer: The generated answer text.
-            context: The concatenated retrieved context text.
+            contexts: The retrieved chunk texts (e.g. ``result["contexts"]``).
 
         Returns:
             Fraction in [0, 1]. Higher = more faithful to source.
+
+        Raises:
+            TypeError: if ``contexts`` is a plain string instead of a list of chunks.
         """
+        if isinstance(contexts, str):
+            raise TypeError("contexts must be a list of chunk strings, not a str")
         sentences = _split_sentences(answer)
-        if not sentences:
-            return 0.0
-        if not context.strip():
+        chunks = [c for c in contexts if c.strip()]
+        if not sentences or not chunks:
             return 0.0
 
-        texts = sentences + [context]
-        embeddings = _embed(texts)
+        embeddings = _embed(sentences + chunks)
         sentence_vecs = embeddings[: len(sentences)]
-        context_vec = embeddings[-1]
+        chunk_vecs = embeddings[len(sentences) :]
 
         supported = sum(
             1
             for sv in sentence_vecs
-            if _cosine_similarity(sv, context_vec) >= 0.45
+            if max(_cosine_similarity(sv, cv) for cv in chunk_vecs) >= 0.45
         )
         return supported / len(sentences)
 
-    def compute_hallucination_score(self, answer: str, context: str) -> float:
+    def compute_hallucination_score(self, answer: str, contexts: list[str]) -> float:
         """Estimate the degree to which the answer is NOT grounded in context.
 
         This is the complement of faithfulness: 0.0 = fully grounded, 1.0 = fully hallucinated.
 
         Args:
             answer: The generated answer text.
-            context: The retrieved context text.
+            contexts: The retrieved chunk texts.
 
         Returns:
             Score in [0, 1]. Lower = less hallucination (better).
         """
-        return 1.0 - self.compute_answer_faithfulness(answer, context)
+        return 1.0 - self.compute_answer_faithfulness(answer, contexts)
 
     def compute_answer_relevance(self, question: str, answer: str) -> float:
         """Compute semantic similarity between the question and the answer.
@@ -166,8 +170,8 @@ class RAGEvaluator:
     def generate_eval_report(self, results: list[dict[str, Any]]) -> dict[str, Any]:
         """Aggregate evaluation metrics across a batch of pipeline result dicts.
 
-        Each result dict must have keys: 'question', 'answer', optionally
-        '_raw_context' (list[str]) and 'latency_ms' (float).
+        Each result dict must have keys: 'question', 'answer', 'contexts'
+        (list[str]) and optionally 'latency_ms' (float).
 
         Returns a summary dict with:
             pass_rate: fraction with relevance > 0.65 and faithfulness > 0.65
@@ -195,10 +199,7 @@ class RAGEvaluator:
         for r in results:
             question = r.get("question", "")
             answer = r.get("answer", "")
-            raw_ctx = r.get("_raw_context", [answer])
-            context = " ".join(raw_ctx) if isinstance(raw_ctx, list) else raw_ctx
-
-            faith = self.compute_answer_faithfulness(answer, context)
+            faith = self.compute_answer_faithfulness(answer, r["contexts"])
             rel = self.compute_answer_relevance(question, answer)
 
             faithfulness_scores.append(faith)

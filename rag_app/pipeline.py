@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from langchain.chains import RetrievalQA
+from langchain_classic.chains import RetrievalQA
 from langchain_community.llms import Ollama
 from langchain_community.vectorstores import FAISS
 
@@ -55,6 +55,7 @@ class RAGPipeline:
             source_documents: list of source filenames used
             latency_ms: wall-clock time for the full pipeline in milliseconds
             retrieved_chunks: number of chunks returned by the retriever
+            contexts: page_content of each retrieved chunk, in retriever order
         """
         if not question or not question.strip():
             raise ValueError("question must be a non-empty string")
@@ -75,8 +76,10 @@ class RAGPipeline:
             "source_documents": sources,
             "latency_ms": round(latency_ms, 2),
             "retrieved_chunks": len(source_docs),
+            "contexts": [doc.page_content for doc in source_docs],
         }
-        self._log(question, output)
+        # Keep the query log compact: chunk texts are not logged.
+        self._log(question, {k: v for k, v in output.items() if k != "contexts"})
         return output
 
     def retrieve_only(self, question: str, k: int | None = None) -> list[Any]:

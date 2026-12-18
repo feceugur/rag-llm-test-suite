@@ -11,9 +11,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import Any, Callable
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
-import numpy as np
 import pytest
 
 from evaluation.metrics import RAGEvaluator
@@ -149,7 +148,7 @@ class _MockPipeline:
             "source_documents": sources,
             "latency_ms": 12.5,
             "retrieved_chunks": len(sources) * 2,
-            "_raw_context": context,
+            "contexts": context,
         }
 
     def retrieve_only(self, question: str, k: int | None = None) -> list:

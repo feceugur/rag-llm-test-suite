@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -17,7 +16,6 @@ try:
 except ImportError:
     DEEPEVAL_AVAILABLE = False
 
-from evaluation.metrics import RAGEvaluator
 
 GOLDEN_PATH = Path(__file__).parents[2] / "evaluation" / "golden_dataset.json"
 DATA_DIR = Path(__file__).parents[2] / "rag_app" / "data"
@@ -168,8 +166,7 @@ def test_hallucination_rate_baseline(mock_pipeline, evaluator):
 
     for entry in sample:
         result = mock_pipeline.query(entry["question"])
-        context = " ".join(result.get("_raw_context", [result["answer"]]))
-        score = evaluator.compute_hallucination_score(result["answer"], context)
+        score = evaluator.compute_hallucination_score(result["answer"], result["contexts"])
         hallucination_flags.append(score)
 
     if not hallucination_flags:
@@ -212,7 +209,7 @@ def test_confidence_calibration(mock_pipeline, ood_question):
 def test_deepeval_hallucination_metric(mock_pipeline):
     """DeepEval HallucinationMetric must score below 0.5 (lower = less hallucination)."""
     result = mock_pipeline.query("What year was Python first released?")
-    context = result.get("_raw_context", [result["answer"]])
+    context = result["contexts"]
     test_case = LLMTestCase(
         input="What year was Python first released?",
         actual_output=result["answer"],
