@@ -46,7 +46,7 @@ The key design is in `conftest.py`. The fixtures `mock_pipeline`, `mock_retrieve
 
 - **The pipeline contract both sides must satisfy:** `query(q)` returns a dict with keys `answer`, `source_documents` (filenames), `latency_ms`, `retrieved_chunks` and `contexts` (list[str], the `page_content` of the retrieved chunks), and raises `ValueError` on an empty or whitespace-only question. `retrieve_only(q, k)` returns LangChain-style docs with `page_content` and `metadata["source"]`. `retrieve_with_scores(q, k)` returns `(doc, score)` tuples. If you change `RAGPipeline`'s output, update `_MockPipeline` too, and the other way round.
 - **The mock routes by keyword:** it picks a canned answer and context by matching substrings in the question ("docker", "python"/"gil"/"pip", "neural"/"cnn", "test"/"tdd", and out-of-domain words such as "zorblax" that produce an "I don't have information" answer). A new test question, or a new golden-dataset entry, must hit the right keyword branch or it will fail in unit mode.
-- **`contexts` is read without a fallback:** the regression gate, the faithfulness/hallucination tests and `generate_eval_report()` use `result["contexts"]`, so a pipeline that omits it raises `KeyError`. `tests/retrieval/test_pipeline_contract.py` checks the key in both modes. `RAGPipeline` does not write `contexts` to `query_log.jsonl`.
+- **`contexts` is read without a fallback:** the regression gate, the faithfulness/hallucination tests and `generate_eval_report()` use `result["contexts"]`, so a pipeline that omits it raises `KeyError`. `tests/retrieval/test_pipeline_contract.py` checks the key in both modes. `RAGPipeline` does not write `contexts` to `query_log.jsonl`. `RAGEvaluator.compute_answer_faithfulness(answer, contexts)` and `compute_hallucination_score(answer, contexts)` take that list: each answer sentence is compared with its best single chunk (supported at cosine >= 0.45), and a plain `str` raises `TypeError`.
 - **Other fixtures:** `real_pipeline` is integration-only and skips when the FAISS index or `langchain_community` is missing. `evaluator` is a session-scoped `RAGEvaluator`, and the embedding model is a lazy module-level singleton in `metrics.py`.
 - **Optional dependencies:** DeepEval, langdetect and psutil tests are skipped via `skipif` only when the package is not importable. `skipif` does not check credentials: with deepeval installed but no `OPENAI_API_KEY`, the 2 DeepEval tests run and fail (see Known issues), they are not skipped.
 
@@ -69,8 +69,9 @@ CI runs on push to main, feat/** and fix/**, and on PRs to main; the v2 branch g
 - 64 collected, 47 passed, 17 failed in ~65 s.
 - Golden gate: 13.3% (2/15).
 - Integration baseline (2026-12-17): `RAG_INTEGRATION=1 .venv/bin/python -m pytest tests/ -m "not slow"`. Environment: Apple M2, Python 3.11.18 arm64 (`.venv`), Ollama `llama3:latest` (8B Q4_0, `365c0bd3c000`), no `OPENAI_API_KEY`. 74 collected, 66 passed, 5 failed, 3 xfailed in 428 s. Failures: 2 DeepEval (missing OpenAI credentials), golden GD-004 and GD-015 (faithfulness 0.500), GD-009 (relevancy 0.599).
-- Current (2026-12-18, after the `contexts` contract change): `.venv/bin/python -m pytest tests/` → 75 collected, 55 passed, 17 failed, 3 xfailed.
+- Current (2026-12-18, after the max-chunk faithfulness change): `.venv/bin/python -m pytest tests/` → 77 collected, 57 passed, 17 failed, 3 xfailed. Versus the run before the change, only the 2 mean-vector tests changed (XFAIL → PASSED); the same 17 tests fail with the same messages.
 - Golden gate, integration (2026-12-18): `RAG_INTEGRATION=1 .venv/bin/python -m pytest tests/regression/ -rP`, same environment as the integration baseline. Before the `contexts` change (commit 33bd5e4): 12/15 (80.0%), gate PASS. After: 10/15 (66.7%), gate FAIL. Answers and relevancy unchanged. Faithfulness against the real chunks: GD-008 1.000→0.250, GD-012 1.000→0.500, GD-015 0.500→0.000; GD-004 and GD-009 stay 0.500.
+- Golden gate, integration, after max-chunk faithfulness (2026-12-18): same command and environment. 12/15 (80.0%), gate PASS, 3 failed, 13 passed in 129 s. Faithfulness vs. the previous run: GD-008 0.250→0.750 (pass), GD-012 0.500→1.000 (pass), GD-015 stays 0.000. Still failing: GD-004 (faithfulness 0.500), GD-009 (relevancy 0.599) and GD-015. Reports: `reports/integration_after_contexts.txt` and `reports/integration_after_maxchunk.txt` (untracked).
 
 ## Known issues (v2 backlog — remove a line when fixed)
 
@@ -83,7 +84,9 @@ CI runs on push to main, feat/** and fix/**, and on PRs to main; the v2 branch g
 - A correct refusal ("I don't have information") with empty context gets faithfulness 0.0, so it counts as a full hallucination.
 - Thresholds 0.65, 0.45 and 0.4 are not calibrated against the reference answers.
 - `generate_eval_report()` and `compute_context_precision()` are never called (dead code), but the README lists them as features.
-- `compute_answer_faithfulness(x, x)` returns 0.5 instead of 1.0 for GD-004, GD-010 and GD-013 (answer identical to context).
+- `compute_answer_faithfulness(x, [x])` returns 0.5 instead of 1.0 for GD-004, GD-010 and GD-013 (answer identical to context). Cause: the whole multi-sentence text is the only chunk, and its short second sentence ("It was first released in March 2013.") has cosine 0.05–0.29 with it. The max-chunk change does not affect this case.
+- Answer sentence splitting breaks on list numbering: a markdown list ("1. … 2. …") is cut so that "2." ends the previous sentence, which lowers faithfulness (GD-008 scores 0.750 instead of 1.000).
+- GD-015: llama3 answers "I don't know" although the ReLU definition is in the retrieved chunk 1; faithfulness 0.000 reflects the real answer failure, and the refusal sentence also has cosine ~0.02 with every chunk.
 
 ## Rules
 
