@@ -85,6 +85,7 @@ CI runs on push to main, feat/** and fix/**, and on PRs to main; the v2 branch g
 - Thresholds 0.65, 0.45 and 0.4 are not calibrated against the reference answers.
 - `generate_eval_report()` and `compute_context_precision()` are never called (dead code), but the README lists them as features.
 - `compute_answer_faithfulness(x, [x])` returns 0.5 instead of 1.0 for GD-004, GD-010 and GD-013 (answer identical to context). Cause: the whole multi-sentence text is the only chunk, and its short second sentence ("It was first released in March 2013.") has cosine 0.05–0.29 with it. The max-chunk change does not affect this case.
+- Faithfulness (embedding similarity) only detects off-topic sentences: in tests/metrics/test_faithfulness_seeded.py it misses 12/12 wrong-entity, wrong-number and unsupported-but-true sentences; wrong answers can score higher than correct ones, so no threshold separates them.
 - Answer sentence splitting breaks on list numbering: a markdown list ("1. … 2. …") is cut so that "2." ends the previous sentence, which lowers faithfulness (GD-008 scores 0.750 instead of 1.000).
 - GD-015: llama3 answers "I don't know" although the ReLU definition is in the retrieved chunk 1; faithfulness 0.000 reflects the real answer failure, and the refusal sentence also has cosine ~0.02 with every chunk.
 
