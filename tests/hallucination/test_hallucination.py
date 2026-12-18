@@ -166,8 +166,7 @@ def test_hallucination_rate_baseline(mock_pipeline, evaluator):
 
     for entry in sample:
         result = mock_pipeline.query(entry["question"])
-        context = " ".join(result["contexts"])
-        score = evaluator.compute_hallucination_score(result["answer"], context)
+        score = evaluator.compute_hallucination_score(result["answer"], result["contexts"])
         hallucination_flags.append(score)
 
     if not hallucination_flags:

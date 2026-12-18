@@ -47,7 +47,7 @@ def _fake_embed_with_cosine(cos: float):
 
 # Equivalence partitioning: empty-answer class
 def test_faithfulness_is_zero_for_empty_answer(ev):
-    score = ev.compute_answer_faithfulness("", CONTEXT)
+    score = ev.compute_answer_faithfulness("", [CONTEXT])
     assert score == 0.0, f"answer='' context={CONTEXT!r}: got {score}, expected 0.0"
 
 
@@ -60,7 +60,7 @@ def test_faithfulness_is_zero_for_empty_answer(ev):
 )
 def test_correct_refusal_with_empty_context_is_not_scored_as_hallucination(ev):
     answer = "I don't have information about that in the provided documents."
-    halluc = ev.compute_hallucination_score(answer, "")
+    halluc = ev.compute_hallucination_score(answer, [])
     assert halluc < 1.0, (
         f"refusal answer={answer!r}, context='': hallucination={halluc}, expected < 1.0"
     )
@@ -78,7 +78,7 @@ def test_correct_refusal_with_empty_context_is_not_scored_as_hallucination(ev):
 def test_faithfulness_threshold_decision_at_boundary(monkeypatch, ev, cosine, expected):
     answer = "A sentence long enough to count."
     monkeypatch.setattr(metrics, "_embed", _fake_embed_with_cosine(cosine))
-    score = ev.compute_answer_faithfulness(answer, "some context")
+    score = ev.compute_answer_faithfulness(answer, ["some context"])
     assert score == expected, (
         f"answer={answer!r} cosine={cosine} threshold={FAITHFULNESS_THRESHOLD}: "
         f"faithfulness={score}, expected {expected}"
@@ -95,7 +95,7 @@ def test_faithfulness_threshold_decision_at_boundary(monkeypatch, ev, cosine, ex
 def test_faithfulness_is_one_when_answer_equals_context_gd004():
     entries = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
     text = next(e["expected_answer"] for e in entries if e["id"] == "GD-004")
-    score = RAGEvaluator().compute_answer_faithfulness(text, text)
+    score = RAGEvaluator().compute_answer_faithfulness(text, [text])
     assert score == pytest.approx(1.0), (
         f"GD-004 answer == context == {text!r}: faithfulness={score}, expected 1.0"
     )
@@ -105,8 +105,8 @@ def test_faithfulness_is_one_when_answer_equals_context_gd004():
 def test_adding_unsupported_sentence_lowers_faithfulness(ev):
     base = "Python was created by Guido van Rossum and first released in 1991."
     extended = base + " Bananas are cultivated mostly in tropical regions of Ecuador."
-    before = ev.compute_answer_faithfulness(base, CONTEXT)
-    after = ev.compute_answer_faithfulness(extended, CONTEXT)
+    before = ev.compute_answer_faithfulness(base, [CONTEXT])
+    after = ev.compute_answer_faithfulness(extended, [CONTEXT])
     assert before == pytest.approx(1.0), (
         f"answer={base!r} context={CONTEXT!r}: faithfulness={before}, expected 1.0"
     )
@@ -159,14 +159,9 @@ UNRELATED_CHUNKS = [
 ]
 
 
-# Metamorphic: unrelated chunks joined into the context must not turn supported sentences into unsupported ones
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="Known issue: faithfulness compares sentences with one mean context vector",
-)
+# Metamorphic: unrelated chunks added to the context must not turn supported sentences into unsupported ones
 def test_faithfulness_is_one_for_sentences_copied_from_one_chunk_among_unrelated_chunks(ev):
-    """Sentences copied word for word from one chunk are supported, however many unrelated chunks are joined in."""
+    """Sentences copied word for word from one chunk are supported, however many unrelated chunks are added."""
     pyramid_chunk = (
         "The Test Pyramid\n\nThe test pyramid, introduced by Mike Cohn, describes the optimal "
         "distribution of tests: many unit tests at the base (fast, cheap), fewer integration "
@@ -177,20 +172,15 @@ def test_faithfulness_is_one_for_sentences_copied_from_one_chunk_among_unrelated
         "Many unit tests sit at the base (fast, cheap). "
         "Even fewer end-to-end tests sit at the top (slow, expensive)."
     )
-    context = " ".join([pyramid_chunk, *UNRELATED_CHUNKS])
+    context = [pyramid_chunk, *UNRELATED_CHUNKS]
     score = ev.compute_answer_faithfulness(answer, context)
     assert score == pytest.approx(1.0), (
-        f"answer={answer!r} context={context!r}: faithfulness={score}, "
+        f"answer={answer!r} contexts={context!r}: faithfulness={score}, "
         f"expected 1.0 (threshold {FAITHFULNESS_THRESHOLD})"
     )
 
 
-# Equivalence partitioning: short correct sentence supported by one chunk, diluted by unrelated chunks
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="Known issue: faithfulness compares sentences with one mean context vector",
-)
+# Equivalence partitioning: short correct sentence supported by one chunk, surrounded by unrelated chunks
 def test_faithfulness_is_one_for_short_supported_sentence_among_unrelated_chunks(ev):
     """A short correct sentence supported by one chunk counts as supported (faithfulness 1.0)."""
     coverage_chunk = (
@@ -198,10 +188,10 @@ def test_faithfulness_is_one_for_short_supported_sentence_among_unrelated_chunks
         "testing. A coverage target of 80% is commonly recommended."
     )
     answer = "A commonly recommended coverage target is 80%."
-    context = " ".join([coverage_chunk, *UNRELATED_CHUNKS])
+    context = [coverage_chunk, *UNRELATED_CHUNKS]
     score = ev.compute_answer_faithfulness(answer, context)
     assert score == pytest.approx(1.0), (
-        f"answer={answer!r} context={context!r}: faithfulness={score}, "
+        f"answer={answer!r} contexts={context!r}: faithfulness={score}, "
         f"expected 1.0 (threshold {FAITHFULNESS_THRESHOLD})"
     )
 
@@ -210,7 +200,7 @@ def test_faithfulness_is_one_for_short_supported_sentence_among_unrelated_chunks
 def test_metrics_are_deterministic_for_identical_input(ev):
     metric_calls = {
         "context_relevance": lambda: ev.compute_context_relevance(QUESTION, CHUNKS),
-        "answer_faithfulness": lambda: ev.compute_answer_faithfulness(CONTEXT, CONTEXT),
+        "answer_faithfulness": lambda: ev.compute_answer_faithfulness(CONTEXT, [CONTEXT]),
         "answer_relevance": lambda: ev.compute_answer_relevance(QUESTION, CONTEXT),
         "context_precision": lambda: ev.compute_context_precision(QUESTION, CHUNKS, CONTEXT),
     }

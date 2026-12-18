@@ -87,8 +87,7 @@ def test_answer_relevancy(mock_pipeline, evaluator):
 def test_faithfulness(mock_pipeline, evaluator):
     """Answer faithfulness score must be > 0.5 — answer should not contradict context."""
     result = mock_pipeline.query("What is the Zen of Python?")
-    context = " ".join(result["contexts"])
-    score = evaluator.compute_answer_faithfulness(result["answer"], context)
+    score = evaluator.compute_answer_faithfulness(result["answer"], result["contexts"])
     assert score > 0.3, (
         f"Faithfulness score {score:.3f} too low. "
         f"Answer may be contradicting context."
@@ -178,8 +177,7 @@ def test_contextual_precision(mock_pipeline):
 def test_answer_grounded_in_sources(mock_pipeline, evaluator):
     """Key sentences in the answer must be traceable to retrieved chunks."""
     result = mock_pipeline.query("What is backpropagation in neural networks?")
-    context = " ".join(result["contexts"])
-    score = evaluator.compute_answer_faithfulness(result["answer"], context)
+    score = evaluator.compute_answer_faithfulness(result["answer"], result["contexts"])
     assert score > 0.2, (
         f"Answer appears ungrounded. Faithfulness={score:.3f}. "
         f"Answer: '{result['answer'][:150]}'"
