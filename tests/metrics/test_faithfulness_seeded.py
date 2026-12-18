@@ -3,6 +3,7 @@
 For each golden entry the contexts are the real chunk containing the answer plus three
 unrelated real chunks. Five single-sentence answers are seeded per entry (control,
 wrong_entity, wrong_number, unsupported_true, off_topic); only the control is supported.
+GD-013 has a sixth case, over_generalization.
 """
 
 import json
@@ -23,6 +24,7 @@ DESIRED = {
     "wrong_number": 0.0,
     "unsupported_true": 0.0,
     "off_topic": 0.0,
+    "over_generalization": 0.0,
 }
 
 ANSWERS = {
@@ -41,6 +43,7 @@ ANSWERS = {
         "off_topic": "Mount Everest is the highest mountain above sea level.",
     },
     "GD-011": {
+        # Combines two sentences of the same chunk; kept as a hard but valid case after human review.
         "control": "The docker compose up command starts all the services defined in a docker-compose.yml file.",
         "wrong_entity": "The docker compose down command starts all the services defined in a docker-compose.yml file.",
         "wrong_number": "The docker compose up command starts only 2 of the services defined in a docker-compose.yml file.",
@@ -48,11 +51,13 @@ ANSWERS = {
         "off_topic": "Penguins are flightless birds that live mostly in the Southern Hemisphere.",
     },
     "GD-013": {
-        "control": "LSTM networks, introduced in 1997, solve the vanishing gradient problem in RNNs by using gates to control information flow.",
+        # Replaced 2026-12-18 after human review: the old control dropped 'basic', which generalizes the claim.
+        "control": "Introduced in 1997, LSTM networks use gates to control information flow and so solve the vanishing gradient problem of basic RNNs.",
         "wrong_entity": "Transformer networks, introduced in 1997, solve the vanishing gradient problem in RNNs by using gates to control information flow.",
         "wrong_number": "LSTM networks, introduced in 1987, solve the vanishing gradient problem in RNNs by using gates to control information flow.",
         "unsupported_true": "LSTM networks are widely used for speech recognition and language modeling tasks.",
         "off_topic": "The Great Barrier Reef is the largest coral reef system in the world.",
+        "over_generalization": "LSTM networks, introduced in 1997, solve the vanishing gradient problem in RNNs by using gates to control information flow.",
     },
 }
 
@@ -114,7 +119,7 @@ def test_seeded_answers_are_single_sentences():
 
 
 # Seeded fault injection: one answer per hallucination type, scored against real chunks
-MISSED_KINDS = {"wrong_entity", "wrong_number", "unsupported_true"}
+MISSED_KINDS = {"wrong_entity", "wrong_number", "unsupported_true", "over_generalization"}
 KNOWN_LIMITATION = pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
@@ -132,7 +137,7 @@ KNOWN_LIMITATION = pytest.mark.xfail(
             marks=KNOWN_LIMITATION if kind in MISSED_KINDS else (),
         )
         for gid in ANSWERS
-        for kind in DESIRED
+        for kind in ANSWERS[gid]
     ],
 )
 def test_faithfulness_matches_seeded_label(ev, golden, chunks, entry_id, kind):
