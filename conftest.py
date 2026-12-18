@@ -148,7 +148,7 @@ class _MockPipeline:
             "source_documents": sources,
             "latency_ms": 12.5,
             "retrieved_chunks": len(sources) * 2,
-            "_raw_context": context,
+            "contexts": context,
         }
 
     def retrieve_only(self, question: str, k: int | None = None) -> list:

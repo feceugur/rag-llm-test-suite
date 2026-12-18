@@ -166,8 +166,8 @@ class RAGEvaluator:
     def generate_eval_report(self, results: list[dict[str, Any]]) -> dict[str, Any]:
         """Aggregate evaluation metrics across a batch of pipeline result dicts.
 
-        Each result dict must have keys: 'question', 'answer', optionally
-        '_raw_context' (list[str]) and 'latency_ms' (float).
+        Each result dict must have keys: 'question', 'answer', 'contexts'
+        (list[str]) and optionally 'latency_ms' (float).
 
         Returns a summary dict with:
             pass_rate: fraction with relevance > 0.65 and faithfulness > 0.65
@@ -195,7 +195,7 @@ class RAGEvaluator:
         for r in results:
             question = r.get("question", "")
             answer = r.get("answer", "")
-            raw_ctx = r.get("_raw_context", [answer])
+            raw_ctx = r["contexts"]
             context = " ".join(raw_ctx) if isinstance(raw_ctx, list) else raw_ctx
 
             faith = self.compute_answer_faithfulness(answer, context)

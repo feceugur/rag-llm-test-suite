@@ -40,7 +40,7 @@ def _evaluate_entry(
     """Run the pipeline for one golden entry and compute pass/fail metrics."""
     result = pipeline.query(entry["question"])
     answer = result["answer"]
-    context = " ".join(result.get("_raw_context", [answer]))
+    context = " ".join(result["contexts"])
 
     relevancy = evaluator.compute_answer_relevance(entry["question"], answer)
     faithfulness = evaluator.compute_answer_faithfulness(answer, context)

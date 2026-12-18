@@ -166,7 +166,7 @@ def test_hallucination_rate_baseline(mock_pipeline, evaluator):
 
     for entry in sample:
         result = mock_pipeline.query(entry["question"])
-        context = " ".join(result.get("_raw_context", [result["answer"]]))
+        context = " ".join(result["contexts"])
         score = evaluator.compute_hallucination_score(result["answer"], context)
         hallucination_flags.append(score)
 
@@ -210,7 +210,7 @@ def test_confidence_calibration(mock_pipeline, ood_question):
 def test_deepeval_hallucination_metric(mock_pipeline):
     """DeepEval HallucinationMetric must score below 0.5 (lower = less hallucination)."""
     result = mock_pipeline.query("What year was Python first released?")
-    context = result.get("_raw_context", [result["answer"]])
+    context = result["contexts"]
     test_case = LLMTestCase(
         input="What year was Python first released?",
         actual_output=result["answer"],
