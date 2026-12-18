@@ -44,9 +44,9 @@ RAG_INTEGRATION=1 .venv/bin/python -m pytest tests/regression/        # the regr
 
 The key design is in `conftest.py`. The fixtures `mock_pipeline`, `mock_retriever` and `mock_pipeline_factory` return a deterministic `_MockPipeline` by default. When `RAG_INTEGRATION=1` they return a real `rag_app.pipeline.RAGPipeline` instead, despite the `mock_` names. The same test files therefore serve as fast unit tests and as live LLM tests.
 
-- **The pipeline contract both sides must satisfy:** `query(q)` returns a dict with keys `answer`, `source_documents` (filenames), `latency_ms` and `retrieved_chunks`, and raises `ValueError` on an empty or whitespace-only question. `retrieve_only(q, k)` returns LangChain-style docs with `page_content` and `metadata["source"]`. `retrieve_with_scores(q, k)` returns `(doc, score)` tuples. If you change `RAGPipeline`'s output, update `_MockPipeline` too, and the other way round.
+- **The pipeline contract both sides must satisfy:** `query(q)` returns a dict with keys `answer`, `source_documents` (filenames), `latency_ms`, `retrieved_chunks` and `contexts` (list[str], the `page_content` of the retrieved chunks), and raises `ValueError` on an empty or whitespace-only question. `retrieve_only(q, k)` returns LangChain-style docs with `page_content` and `metadata["source"]`. `retrieve_with_scores(q, k)` returns `(doc, score)` tuples. If you change `RAGPipeline`'s output, update `_MockPipeline` too, and the other way round.
 - **The mock routes by keyword:** it picks a canned answer and context by matching substrings in the question ("docker", "python"/"gil"/"pip", "neural"/"cnn", "test"/"tdd", and out-of-domain words such as "zorblax" that produce an "I don't have information" answer). A new test question, or a new golden-dataset entry, must hit the right keyword branch or it will fail in unit mode.
-- **`_raw_context` exists only in the mock:** the mock's `query()` also returns this key. The regression gate and some metrics use `result.get("_raw_context", [answer])`. The real pipeline does not return it, so in integration mode faithfulness is measured against the answer itself.
+- **`contexts` is read without a fallback:** the regression gate, the faithfulness/hallucination tests and `generate_eval_report()` use `result["contexts"]`, so a pipeline that omits it raises `KeyError`. `tests/retrieval/test_pipeline_contract.py` checks the key in both modes. `RAGPipeline` does not write `contexts` to `query_log.jsonl`.
 - **Other fixtures:** `real_pipeline` is integration-only and skips when the FAISS index or `langchain_community` is missing. `evaluator` is a session-scoped `RAGEvaluator`, and the embedding model is a lazy module-level singleton in `metrics.py`.
 - **Optional dependencies:** DeepEval, langdetect and psutil tests are skipped via `skipif` only when the package is not importable. `skipif` does not check credentials: with deepeval installed but no `OPENAI_API_KEY`, the 2 DeepEval tests run and fail (see Known issues), they are not skipped.
 
@@ -69,14 +69,14 @@ CI runs on push to main, feat/** and fix/**, and on PRs to main; the v2 branch g
 - 64 collected, 47 passed, 17 failed in ~65 s.
 - Golden gate: 13.3% (2/15).
 - Integration baseline (2026-12-17): `RAG_INTEGRATION=1 .venv/bin/python -m pytest tests/ -m "not slow"`. Environment: Apple M2, Python 3.11.18 arm64 (`.venv`), Ollama `llama3:latest` (8B Q4_0, `365c0bd3c000`), no `OPENAI_API_KEY`. 74 collected, 66 passed, 5 failed, 3 xfailed in 428 s. Failures: 2 DeepEval (missing OpenAI credentials), golden GD-004 and GD-015 (faithfulness 0.500), GD-009 (relevancy 0.599).
-- Current (2026-12-15, after adding tests/metrics and lint fixes): `python -m pytest tests/` → 74 collected, 54 passed, 17 failed, 3 xfailed.
+- Current (2026-12-18, after the `contexts` contract change): `.venv/bin/python -m pytest tests/` → 75 collected, 55 passed, 17 failed, 3 xfailed.
+- Golden gate, integration (2026-12-18): `RAG_INTEGRATION=1 .venv/bin/python -m pytest tests/regression/ -rP`, same environment as the integration baseline. Before the `contexts` change (commit 33bd5e4): 12/15 (80.0%), gate PASS. After: 10/15 (66.7%), gate FAIL. Answers and relevancy unchanged. Faithfulness against the real chunks: GD-008 1.000→0.250, GD-012 1.000→0.500, GD-015 0.500→0.000; GD-004 and GD-009 stay 0.500.
 
 ## Known issues (v2 backlog — remove a line when fixed)
 
 - CI on GitHub: lint and unit tests passed in run 50084971306 (PR #1). Integration and the regression gate have never run on GitHub.
 - CI integration job never gets past "Initialize containers": the `ollama` service container stays `unhealthy` (run 50084971306, PR #1). The `--health-cmd "curl -sf …/api/tags"` runs inside `ollama/ollama`, which probably has no curl (unverified; the log shows only "unhealthy"). The same block is in the regression-gate job. Integration tests and the regression gate have never run on GitHub.
 - The "Generate Allure HTML Report" job reports green with incomplete data: `if: always()` plus `continue-on-error: true` on the artifact downloads hide the missing `regression-report` artifact (run 50084971306). A green report job does not mean the regression gate ran.
-- `_raw_context` fallback: `result.get("_raw_context", [answer])` makes faithfulness self-referential in integration mode.
 - `test_date_hallucination`: the capture group in the year regex makes `re.findall` return "19".
 - DeepEval metrics default to an OpenAI judge, so 2 tests fail without `OPENAI_API_KEY`.
 - Per-entry golden tests make the 80% gate effectively 100%, and `key_facts` is not used for pass/fail.
