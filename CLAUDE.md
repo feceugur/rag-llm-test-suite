@@ -73,7 +73,9 @@ CI runs on push to main, feat/** and fix/**, and on PRs to main; the v2 branch g
 
 ## Known issues (v2 backlog — remove a line when fixed)
 
-- CI on GitHub has never passed: run #1 (2422831) failed at lint. Lint and the unit job now pass locally (macOS arm64), not yet proven on GitHub.
+- CI on GitHub: lint and unit tests passed in run 50084971306 (PR #1). Integration and the regression gate have never run on GitHub.
+- CI integration job never gets past "Initialize containers": the `ollama` service container stays `unhealthy` (run 50084971306, PR #1). The `--health-cmd "curl -sf …/api/tags"` runs inside `ollama/ollama`, which probably has no curl (unverified; the log shows only "unhealthy"). The same block is in the regression-gate job. Integration tests and the regression gate have never run on GitHub.
+- The "Generate Allure HTML Report" job reports green with incomplete data: `if: always()` plus `continue-on-error: true` on the artifact downloads hide the missing `regression-report` artifact (run 50084971306). A green report job does not mean the regression gate ran.
 - `_raw_context` fallback: `result.get("_raw_context", [answer])` makes faithfulness self-referential in integration mode.
 - `test_date_hallucination`: the capture group in the year regex makes `re.findall` return "19".
 - DeepEval metrics default to an OpenAI judge, so 2 tests fail without `OPENAI_API_KEY`.
