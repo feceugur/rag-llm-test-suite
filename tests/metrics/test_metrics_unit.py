@@ -145,6 +145,67 @@ def test_golden_reference_answers_pass_relevancy_threshold(ev):
     )
 
 
+UNRELATED_CHUNKS = [
+    "Neural Network Hyperparameters\n\nHyperparameters such as the learning rate, batch size, "
+    "number of hidden layers and dropout rate are set before training and strongly influence how "
+    "well a neural network converges. Tuning them is usually done with grid search, random search "
+    "or Bayesian optimization.",
+    "Convolutional Neural Networks\n\nA CNN applies small learnable filters across an image to "
+    "detect edges, textures and shapes. Pooling layers reduce the spatial size of the feature "
+    "maps, and the final fully connected layers produce the class scores.",
+    "Mocks and Test Doubles\n\nMocks, stubs, fakes and spies replace real dependencies in a "
+    "unit test so that it runs fast and in isolation. A mock records the calls made to it and "
+    "lets the test verify the interaction.",
+]
+
+
+# Metamorphic: unrelated chunks joined into the context must not turn supported sentences into unsupported ones
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="Known issue: faithfulness compares sentences with one mean context vector",
+)
+def test_faithfulness_is_one_for_sentences_copied_from_one_chunk_among_unrelated_chunks(ev):
+    """Sentences copied word for word from one chunk are supported, however many unrelated chunks are joined in."""
+    pyramid_chunk = (
+        "The Test Pyramid\n\nThe test pyramid, introduced by Mike Cohn, describes the optimal "
+        "distribution of tests: many unit tests at the base (fast, cheap), fewer integration "
+        "tests in the middle, and even fewer end-to-end tests at the top (slow, expensive)."
+    )
+    answer = (
+        "The test pyramid, introduced by Mike Cohn, describes the optimal distribution of tests. "
+        "Many unit tests sit at the base (fast, cheap). "
+        "Even fewer end-to-end tests sit at the top (slow, expensive)."
+    )
+    context = " ".join([pyramid_chunk, *UNRELATED_CHUNKS])
+    score = ev.compute_answer_faithfulness(answer, context)
+    assert score == pytest.approx(1.0), (
+        f"answer={answer!r} context={context!r}: faithfulness={score}, "
+        f"expected 1.0 (threshold {FAITHFULNESS_THRESHOLD})"
+    )
+
+
+# Equivalence partitioning: short correct sentence supported by one chunk, diluted by unrelated chunks
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="Known issue: faithfulness compares sentences with one mean context vector",
+)
+def test_faithfulness_is_one_for_short_supported_sentence_among_unrelated_chunks(ev):
+    """A short correct sentence supported by one chunk counts as supported (faithfulness 1.0)."""
+    coverage_chunk = (
+        "Code Coverage\n\nCode coverage measures the percentage of source code executed during "
+        "testing. A coverage target of 80% is commonly recommended."
+    )
+    answer = "A commonly recommended coverage target is 80%."
+    context = " ".join([coverage_chunk, *UNRELATED_CHUNKS])
+    score = ev.compute_answer_faithfulness(answer, context)
+    assert score == pytest.approx(1.0), (
+        f"answer={answer!r} context={context!r}: faithfulness={score}, "
+        f"expected 1.0 (threshold {FAITHFULNESS_THRESHOLD})"
+    )
+
+
 # Determinism: same input scored twice gives the same value (per metric)
 def test_metrics_are_deterministic_for_identical_input(ev):
     metric_calls = {
